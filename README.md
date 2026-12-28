@@ -1,42 +1,35 @@
-# Early Fault Detection in a Wind Turbine Bearing
+# Wind turbine bearing fault detection
 
-Can vibration data flag a developing bearing problem earlier than a simple threshold? This case study compares Isolation Forest with an RMS baseline using 50 vibration recordings from a 2 MW wind turbine.
+The inputs are six-second vibration recordings from a wind turbine’s high-speed shaft bearing. Isolation Forest scores each recording for unusual vibration, and two consecutive threshold crossings flag a sustained change for inspection.
 
-![First alert timeline. Isolation Forest first alerted on 4 April and the RMS baseline on 6 April. Both methods produced three alert episodes.](alert-comparison.png)
+## Data
 
-## Results
+The [MathWorks dataset](https://github.com/mathworks/WindTurbineHighSpeedBearingPrognosis-Data) contains 50 recordings from one 2 MW turbine, collected between 7 March and 25 April 2013. The vibration channel was sampled at 97,656 Hz. The [data documentation](https://www.mathworks.com/help/wavelet/ug/detect-anomalies-using-wavelet-scattering-with-autoencoders.html) reports an inner-race fault during monitoring. It provides no fault labels per recording.
 
-Isolation Forest raised its first alert about **two days earlier**. Both methods produced **three alert episodes** across 25 held-out recordings.
+## Approach
+
+Each recording yields three features: RMS, Pearson kurtosis and band power at 1–5 kHz. Isolation Forest uses all three features. The baseline uses RMS alone.
+
+The first 15 recordings are the fit set and the next 10 set each method’s threshold at its score’s 90th percentile. The final 25 recordings are the test set for both methods. An episode starts on the second consecutive recording strictly above threshold.
+
+## Held-out results
+
+![First alerts on 25 held-out vibration recordings. Isolation Forest first alerted on 4 April and the RMS baseline on 6 April. Each method had three alert episodes.](alert-comparison.png)
 
 | Method | First alert (UTC) | Alert episodes | Recordings above threshold |
 | --- | --- | ---: | ---: |
-| Isolation Forest | 4 April 2013, 21:29 | 3 | 20 / 25 |
-| RMS baseline | 6 April 2013, 22:12 | 3 | 18 / 25 |
+| RMS baseline | 6 Apr 2013, 22:12 | 3 | 18 / 25 |
+| Isolation Forest | 4 Apr 2013, 21:29 | 3 | 20 / 25 |
 
-An alert episode starts on the second consecutive recording above the threshold. Several consecutive exceedances can form one episode.
+Isolation Forest alerted roughly two days earlier on this bearing. The 10-recording calibration set gives a coarse threshold estimate. The comparison measures warning timing and alert volume on one bearing. Lead time to failure, false alarms and missed faults require event timestamps or recording-level labels.
 
-## Method
+## Run
 
-1. Extract RMS, kurtosis and 1–5 kHz band power from each vibration recording.
-2. Fit Isolation Forest on the first 15 recordings. The RMS baseline uses vibration amplitude alone.
-3. Set each method’s threshold at the 90th percentile of its scores on the next 10 recordings.
-4. Evaluate both methods in time order on the final 25 recordings. The notebook plots the full score history and marks confirmed alerts.
-
-## Reproduce the analysis
-
-1. Open the [analysis notebook](wind_turbine_fault_detection.ipynb) in Jupyter or upload it to Google Colab.
-2. Download the [MathWorks dataset ZIP](https://github.com/mathworks/WindTurbineHighSpeedBearingPrognosis-Data/archive/refs/heads/main.zip). In Jupyter, place it beside the notebook. In Colab, upload it through the **Files** panel. An extracted folder named `wind_data` also works.
-3. Run all cells. The notebook prints the comparison table and saves the full monitoring timeline as `bearing_alert_timeline.png`.
-
-For a local environment, install the dependencies and launch Jupyter from the repository directory.
+Use Python 3.12. From the repository root, save the [MathWorks ZIP](https://github.com/mathworks/WindTurbineHighSpeedBearingPrognosis-Data/archive/refs/heads/main.zip) as `WindTurbineHighSpeedBearingPrognosis-Data-main.zip`, or extract the `.mat` files into `wind_data/`.
 
 ```bash
 python -m pip install -r requirements.txt
 jupyter notebook wind_turbine_fault_detection.ipynb
 ```
 
-## Scope
-
-This is a retrospective case study of one bearing. The two-day difference compares the first alerts from the two methods. Estimating lead time to failure or a false-alarm rate would require confirmed event timestamps or labelled normal periods. Testing on independent machinery histories would help assess generalisation.
-
-Data source and terms are available in the [MathWorks dataset repository](https://github.com/mathworks/WindTurbineHighSpeedBearingPrognosis-Data).
+Run all cells in [`wind_turbine_fault_detection.ipynb`](wind_turbine_fault_detection.ipynb). The notebook shows the score traces and generates `alert-comparison.png`. In Colab, upload the ZIP to session storage before running the notebook.
