@@ -1,0 +1,7 @@
+h5py
+matplotlib
+notebook
+numpy
+pandas
+scikit-learn
+scipy
